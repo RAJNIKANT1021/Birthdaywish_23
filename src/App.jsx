@@ -64,7 +64,7 @@ function App() {
     return (
         <Box sx={{ bgcolor: '#121212', minHeight: '100vh', color: 'text.primary', overflowX: 'hidden' }}>
 
-            <Sparkles />
+            {/* <Sparkles /> */}
 
             {/* Controls */}
             <Box sx={{ position: 'fixed', top: 20, right: 20, zIndex: 1000, display: 'flex', gap: 2 }}>

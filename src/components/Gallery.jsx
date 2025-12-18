@@ -11,7 +11,17 @@ const localImageList = Object.values(localImages).map(url => ({
     title: 'Memory'
 }));
 
-// Combine: if local exist, put them first. 
+// Dynamically import videos from src/assets/videos
+const localVideos = import.meta.glob('../assets/videos/*.{mp4,webm}', { eager: true, as: 'url' });
+const localVideoList = Object.values(localVideos).map(url => ({
+    img: url, // using 'img' key for consistency, processed as video
+    type: 'video',
+    title: 'Video Memory'
+}));
+
+// Combine: local images, local videos, placeholders
+const rawItems = [...localImageList, ...localVideoList, ...placeholderImages];
+
 const mixedContent = [];
 const quotes = [
     "You are my today and all of my tomorrows.",
@@ -23,29 +33,59 @@ const quotes = [
 ];
 
 let quoteIndex = 0;
-// Interleave: 5 images, then 1 quote
-images.forEach((img, index) => {
-    mixedContent.push({ type: 'image', ...img });
+// Interleave logic
+rawItems.forEach((item, index) => {
+    // If it's already a video object, use it directly, else assume image
+    const contentItem = item.type === 'video' ? item : { type: 'image', ...item };
+
+    mixedContent.push(contentItem);
+
+    // Inject quote every 5 items
     if ((index + 1) % 5 === 0 && quoteIndex < quotes.length) {
         mixedContent.push({ type: 'quote', text: quotes[quoteIndex] });
         quoteIndex++;
     }
 });
 
+import { useTheme, useMediaQuery } from '@mui/material';
+
 const Gallery = () => {
     const [open, setOpen] = useState(false);
     const [selectedImage, setSelectedImage] = useState(null);
     const { scrollY } = useScroll();
+    const theme = useTheme();
 
-    // Parallax logic: each column moves at different speeds relative to scroll
-    const y1 = useTransform(scrollY, [0, 2000], [0, -200]);
-    const y2 = useTransform(scrollY, [0, 2000], [0, 200]);
-    const y3 = useTransform(scrollY, [0, 2000], [0, -100]);
-    const y4 = useTransform(scrollY, [0, 2000], [0, 300]);
+    // Responsive Breakpoints
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm')); // < 600px
+    const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md')); // 600px - 900px
 
-    const handleOpen = (img) => {
-        if (img.type === 'quote') return;
-        setSelectedImage(img);
+    // Determine Column Count
+    let columnCount = 4;
+    if (isMobile) columnCount = 1;
+    else if (isTablet) columnCount = 2;
+
+    // Parallax logic: Reduce or disable on mobile for better UX/Layout
+    const useParallax = !isMobile;
+    const y1 = useTransform(scrollY, [0, 2000], [0, useParallax ? -200 : 0]);
+    const y2 = useTransform(scrollY, [0, 2000], [0, useParallax ? 200 : 0]);
+    const y3 = useTransform(scrollY, [0, 2000], [0, useParallax ? -100 : 0]);
+    const y4 = useTransform(scrollY, [0, 2000], [0, useParallax ? 300 : 0]);
+
+    // Dynamic columns array based on count
+    const columns = Array.from({ length: columnCount }, () => []);
+    mixedContent.forEach((item, i) => {
+        columns[i % columnCount].push(item);
+    });
+
+    // Select transforms based on column count (mapping logical columns to transforms)
+    // For 1 column, we just use y1 (which is 0 movement if disabled).
+    // For 2 columns, use y1, y2. 
+    // For 4, use all.
+    const activeTransforms = [y1, y2, y3, y4].slice(0, columnCount);
+
+    const handleOpen = (item) => {
+        if (item.type === 'quote' || item.type === 'video') return;
+        setSelectedImage(item);
         setOpen(true);
     };
 
@@ -53,12 +93,6 @@ const Gallery = () => {
         setOpen(false);
         setSelectedImage(null);
     };
-
-    // Split content into 4 columns
-    const columns = [[], [], [], []];
-    mixedContent.forEach((item, i) => {
-        columns[i % 4].push(item);
-    });
 
     return (
         <Box id="gallery" sx={{ py: 10, px: 2, bgcolor: 'transparent', overflow: 'hidden' }}>
@@ -68,8 +102,13 @@ const Gallery = () => {
                 transition={{ duration: 1 }}
                 viewport={{ once: true }}
             >
-                <Typography variant="h2" align="center" gutterBottom sx={{ mb: 6, color: 'white', textShadow: '0 0 20px #FF4081' }}>
-                    Moments & Memories 📸
+                <Typography
+                    variant={isMobile ? "h4" : "h2"}
+                    align="center"
+                    gutterBottom
+                    sx={{ mb: 6, color: 'white', textShadow: '0 0 20px #FF4081', px: 2 }}
+                >
+                    Moments, Motion & Memories 📸
                 </Typography>
             </motion.div>
 
@@ -81,10 +120,10 @@ const Gallery = () => {
                 alignItems: 'flex-start',
                 justifyContent: 'center'
             }}>
-                {[y1, y2, y3, y4].map((y, colIndex) => (
+                {activeTransforms.map((y, colIndex) => (
                     <motion.div
                         key={colIndex}
-                        style={{ y, width: '25%' }}
+                        style={{ y, width: `${100 / columnCount}%` }}
                     >
                         {columns[colIndex].map((item, index) => (
                             <motion.div
@@ -97,7 +136,7 @@ const Gallery = () => {
                             >
                                 {item.type === 'quote' ? (
                                     <Box sx={{
-                                        p: 4,
+                                        p: isMobile ? 3 : 4,
                                         bgcolor: 'rgba(255, 64, 129, 0.1)',
                                         border: '1px solid rgba(255, 64, 129, 0.3)',
                                         borderRadius: 4,
@@ -107,11 +146,37 @@ const Gallery = () => {
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
-                                        minHeight: 250
+                                        minHeight: isMobile ? 180 : 250
                                     }}>
-                                        <Typography variant="h5" sx={{ fontFamily: 'Dancing Script, cursive', color: '#ff80ab' }}>
+                                        <Typography
+                                            variant={isMobile ? "h6" : "h5"}
+                                            sx={{ fontFamily: 'Dancing Script, cursive', color: '#ff80ab' }}
+                                        >
                                             "{item.text}"
                                         </Typography>
+                                    </Box>
+                                ) : item.type === 'video' ? (
+                                    <Box
+                                        sx={{
+                                            position: 'relative',
+                                            borderRadius: 4,
+                                            overflow: 'hidden',
+                                            boxShadow: '0 4px 20px rgba(0,0,0,0.5)'
+                                        }}
+                                    >
+                                        <video
+                                            src={item.img} // URL is stored in img property
+                                            autoPlay
+                                            muted
+                                            loop
+                                            playsInline
+                                            style={{
+                                                display: 'block',
+                                                width: '100%',
+                                                height: 'auto',
+                                                objectFit: 'cover'
+                                            }}
+                                        />
                                     </Box>
                                 ) : (
                                     <Box

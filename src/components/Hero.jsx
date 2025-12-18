@@ -27,7 +27,7 @@ const Hero = () => {
                     transition={{ duration: 1.5, ease: "easeOut" }}
                 >
                     <Typography variant="h1" sx={{
-                        fontSize: { xs: '3rem', md: '5rem' },
+                        fontSize: { xs: '2.5rem', sm: '3.5rem', md: '5rem' },
                         background: '-webkit-linear-gradient(45deg, #FF4081 30%, #FF80AB 90%)',
                         WebkitBackgroundClip: 'text',
                         WebkitTextFillColor: 'transparent',
@@ -42,7 +42,14 @@ const Hero = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 1, duration: 1 }}
                 >
-                    <Typography variant="h5" sx={{ mb: 4, fontWeight: 300, fontStyle: 'italic', opacity: 0.9 }}>
+                    <Typography variant="h5" sx={{
+                        mb: { xs: 2, md: 4 },
+                        fontWeight: 300,
+                        fontStyle: 'italic',
+                        opacity: 0.9,
+                        fontSize: { xs: '1.1rem', md: '1.5rem' },
+                        px: 2
+                    }}>
                         "This website is just a small gift for someone who means everything to me."
                     </Typography>
 

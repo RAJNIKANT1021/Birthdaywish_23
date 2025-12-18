@@ -35,7 +35,8 @@ const Message = () => {
                     <Typography variant="h3" sx={{
                         fontFamily: 'Dancing Script, cursive',
                         lineHeight: 1.6,
-                        opacity: 0.9
+                        opacity: 0.9,
+                        fontSize: { xs: '1.5rem', md: '3rem' }
                     }}>
                         "{displayedText}"
                         <motion.span
